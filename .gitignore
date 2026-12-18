@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+public/ffmpeg
+.vercel
+*.tsbuildinfo
+next-env.d.ts
