@@ -15,8 +15,7 @@ Turns an Afrikaans meeting recording (any size, including phone recordings over 
 2. **GitHub:** create a new repository (private is fine), e.g. `notule-hulp`, and upload these files.
 3. **Vercel:** *Add New → Project* → import the repo → under *Environment Variables* add:
    - `GROQ_API_KEY` – the key from step 1
-   - `APP_PASSWORD` – the password your mom will log in with
-   - `SESSION_SECRET` – any long random string (40+ characters)
+   - Optional: `APP_PASSWORD` – only if you ever want a login. Without it the app opens straight away.
 4. Deploy. During `npm install`, the `postinstall` script copies the ffmpeg engine (about 32 MB) into `public/ffmpeg`, so it isn't in the repo.
 
 Optional variables: `GROQ_WHISPER_MODEL` (default `whisper-large-v3`) and `GROQ_CHAT_MODEL` (default `openai/gpt-oss-120b`). Change these only if Groq renames or retires a model.

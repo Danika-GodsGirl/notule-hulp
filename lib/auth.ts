@@ -2,6 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const COOKIE = "nh_session";
 
+// No APP_PASSWORD set = the app is open (no login). Set APP_PASSWORD on Vercel to turn a login on.
+const open = () => !process.env.APP_PASSWORD;
+
 function secret() {
   return process.env.SESSION_SECRET || process.env.APP_PASSWORD || "";
 }
@@ -33,6 +36,7 @@ export function passwordMatches(input: string) {
 }
 
 export function isAuthed(req: Request) {
+  if (open()) return true;
   const cookie = req.headers.get("cookie") || "";
   const match = cookie.split(/;\s*/).find((c) => c.startsWith(COOKIE + "="));
   return checkToken(match ? decodeURIComponent(match.slice(COOKIE.length + 1)) : null);
