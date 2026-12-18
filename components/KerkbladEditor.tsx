@@ -194,6 +194,27 @@ export default function KerkbladEditor({ id }: { id: string }) {
     );
   };
 
+  const readScreenshots = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setNote("Lees die YouTube-skermskoot…");
+    try {
+      const images = await Promise.all(Array.from(files).slice(0, 4).map(async (f) => shrink(await readFile(f), 1600)));
+      const r = await fetch("/api/vision", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ images }) });
+      const d = (await r.json()) as { views?: number | null; shares?: number | null; subscribers?: number | null; error?: string };
+      if (d.error) throw new Error(d.error);
+      const cur = { ...k.statsCur };
+      const got: string[] = [];
+      if (d.views != null) { cur.totalViews = String(d.views); got.push(`${d.views} kyke`); }
+      if (d.shares != null) { cur.shares = String(d.shares); got.push(`${d.shares} shares`); }
+      if (d.subscribers != null) { cur.subscribers = String(d.subscribers); got.push(`${d.subscribers} intekenaars`); }
+      if (!got.length) throw new Error("Geen syfers op die skermskoot gevind nie. Probeer ’n skermskoot van YouTube Studio se Analytics-bladsy.");
+      update({ statsCur: cur });
+      setNote(`✓ Van die skermskoot gelees: ${got.join(", ")}. Kyk gou of dit reg is.`);
+    } catch (e) {
+      setNote((e as Error).message || "Kon nie die skermskoot lees nie.");
+    }
+  };
+
   const P = (key: "prayer" | "birthdays" | "anniversaries", withDate: boolean, placeholder: string) => (
     <div className="edit-rows">
       {k[key].map((r, i) => (
@@ -322,8 +343,15 @@ export default function KerkbladEditor({ id }: { id: string }) {
             <summary>📺 Aanlynerediens-statistieke</summary>
             <div className="stack">
               <div className="row">
-                <button className="btn small primary" onClick={refreshYouTube}>↻ Haal nuutste YouTube-syfers</button>
+                <label className="btn small primary">
+                  📷 Lees YouTube-skermskoot
+                  <input type="file" accept="image/*" multiple hidden onChange={(e) => { readScreenshots(e.target.files); e.target.value = ""; }} />
+                </label>
+                <button className="btn small ghost" onClick={refreshYouTube}>↻ Haal van YouTube (as gekoppel)</button>
               </div>
+              <p className="muted small" style={{ margin: 0 }}>
+                Kies die skermskoot(e) van YouTube Studio met die kyke, shares en intekenaars – die app lees die syfers en sit dit onder “Huidige”.
+              </p>
               <table className="mtable">
                 <thead>
                   <tr>
@@ -346,7 +374,7 @@ export default function KerkbladEditor({ id }: { id: string }) {
                 <span>Tydperk</span>
                 <input type="text" value={k.statsPeriod} onChange={(e) => update({ statsPeriod: e.target.value })} />
               </label>
-              <p className="muted small">“Vorige” kom outomaties van verlede week se kerkblad; “Huidige” kom outomaties van YouTube elke keer as jy ’n nuwe kerkblad maak. YouTube se syfers loop gewoonlik twee of drie dae agter.</p>
+              <p className="muted small">“Vorige” kom outomaties van verlede week se kerkblad.</p>
             </div>
           </details>
 
