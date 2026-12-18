@@ -14,7 +14,8 @@ Find these numbers:
 - "views": the TOTAL number of views (prefer the lifetime / all-time total if shown; otherwise the largest views figure shown),
 - "shares": the number of shares (if shown),
 - "subscribers": the number of subscribers.
-Return ONLY JSON like {"views": 932, "shares": 57, "subscribers": 22}. Use plain whole numbers without spaces or commas (1.2K -> 1200). Use null for anything not visible. Do not guess.`;
+Return ONLY JSON like {"views": 932, "shares": 57, "subscribers": 22}. Use plain whole numbers without spaces or commas (1.2K -> 1200). Use null for anything not visible. Do not guess.
+On the YouTube phone app "Analytics – All time" screen the figures are the big numbers above the labels "Subscribers", "Views" and "Shares". IGNORE "Likes", "Recent views", "Last 7 days" and the "Latest creation" video's own numbers.`;
 
 export async function POST(req: Request) {
   if (!isAuthed(req)) return unauthorized();
