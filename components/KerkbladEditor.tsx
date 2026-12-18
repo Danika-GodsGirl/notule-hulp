@@ -17,7 +17,7 @@ import {
   savePrayerList,
 } from "@/lib/db";
 import { coverDate, iso, longDate, parseIso } from "@/lib/dates";
-import { applyYouTube, createKerkblad, DEFAULT_LITURGY, fetchYouTube, liturgyTitle, statsPeriod } from "@/lib/kerkblad";
+import { applyYouTube, createKerkblad, DEFAULT_LITURGY, fetchYouTube, liturgyTitle, statsPeriod, youTubeError } from "@/lib/kerkblad";
 import { anniversariesForWeek, birthdaysForWeek } from "@/lib/members";
 import { download } from "@/lib/export";
 import type { Advert, Church, DateLine, Kerkblad, LiturgyLine, PersonLine, Stats } from "@/lib/types";
@@ -181,17 +181,17 @@ export default function KerkbladEditor({ id }: { id: string }) {
 
   const refreshYouTube = async () => {
     setNote("Haal syfers van YouTube…");
-    const yt = await fetchYouTube(church.youtube);
+    const yt = await fetchYouTube(church.youtube, church.statsSince);
     if ("error" in yt) {
-      setNote(
-        yt.error === "nokey"
-          ? "YouTube is nog nie gekoppel nie (YOUTUBE_API_KEY ontbreek op Vercel). Tik die syfers solank self in."
-          : yt.error,
-      );
+      setNote(youTubeError(yt.error));
       return;
     }
     update({ statsCur: applyYouTube(k.statsCur, yt) });
-    setNote(`✓ YouTube: ${yt.views} kyke, ${yt.subscribers} intekenaars.`);
+    setNote(
+      yt.linked
+        ? `✓ YouTube: ${yt.views} kyke, ${yt.shares} shares, ${yt.subscribers} intekenaars.`
+        : `✓ YouTube: ${yt.views} kyke en ${yt.subscribers} intekenaars. (Koppel die kanaal onder Instellings vir die shares.)`,
+    );
   };
 
   const P = (key: "prayer" | "birthdays" | "anniversaries", withDate: boolean, placeholder: string) => (
@@ -211,10 +211,7 @@ export default function KerkbladEditor({ id }: { id: string }) {
   const statKeys: [keyof Stats, string][] = [
     ["totalViews", "Totale kyke"],
     ["shares", "Shares"],
-    ["saViewers", "Kykers in SA"],
     ["subscribers", "Intekenaars"],
-    ["saPct", "Kyke (SA)"],
-    ["usaPct", "Kyke (USA)"],
   ];
 
   return (
@@ -349,7 +346,7 @@ export default function KerkbladEditor({ id }: { id: string }) {
                 <span>Tydperk</span>
                 <input type="text" value={k.statsPeriod} onChange={(e) => update({ statsPeriod: e.target.value })} />
               </label>
-              <p className="muted small">“Vorige” kom outomaties van verlede week se kerkblad. Kyke en intekenaars kom van YouTube; shares en die persentasies tik jy self in.</p>
+              <p className="muted small">“Vorige” kom outomaties van verlede week se kerkblad; “Huidige” kom outomaties van YouTube elke keer as jy ’n nuwe kerkblad maak. YouTube se syfers loop gewoonlik twee of drie dae agter.</p>
             </div>
           </details>
 

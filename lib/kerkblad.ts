@@ -1,5 +1,5 @@
 "use client";
-import { getChurch, getCouples, getDatesList, getMembers, getPrayerList, getStatsHistory, listKerkblaaie, newId, saveStatsHistory } from "./db";
+import { getChurch, getCouples, getDatesList, getMembers, getPrayerList, getStatsHistory, getYouTubeToken, listKerkblaaie, newId, saveStatsHistory } from "./db";
 import { DAYS, MONTHS, MONTHS_SHORT, parseIso } from "./dates";
 import { anniversariesForWeek, birthdaysForWeek } from "./members";
 import type { Kerkblad, LiturgyLine, Stats } from "./types";
@@ -44,24 +44,51 @@ export function statsPeriod(start: string, sunday: string) {
   return `(${start} – ${MONTHS_SHORT[d.getMonth()]} ${String(d.getFullYear()).slice(2)})`;
 }
 
-export type YouTubeStats = { views: number; subscribers: number; videos: number; title: string };
+export type YouTubeStats = {
+  linked: boolean;
+  title?: string;
+  views?: number;
+  subscribers?: number;
+  shares?: number;
+  saViews?: number;
+  saPct?: number;
+  usaPct?: number;
+};
 
-export async function fetchYouTube(handle: string): Promise<YouTubeStats | { error: string }> {
+export async function fetchYouTube(handle: string, since: string): Promise<YouTubeStats | { error: string }> {
   try {
-    const r = await fetch(`/api/youtube?handle=${encodeURIComponent(handle)}`);
+    const r = await fetch("/api/youtube", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: await getYouTubeToken(), since, handle }),
+    });
     const d = await r.json();
-    if (d.error === "nokey") return { error: "nokey" };
-    if (!r.ok || d.error) return { error: d.error || "Kon nie YouTube bereik nie." };
+    if (d.error) return { error: d.error };
     return d;
   } catch {
     return { error: "Kon nie YouTube bereik nie." };
   }
 }
 
-// Put the YouTube figures into "HUIDIGE", keeping the user's own fields (shares, percentages).
+export function youTubeError(e: string) {
+  if (e === "notlinked") return "Die YouTube-kanaal is nog nie gekoppel nie. Koppel dit een keer onder Instellings → YouTube.";
+  if (e === "relink") return "Die YouTube-koppeling het verval. Koppel dit weer onder Instellings → YouTube.";
+  return e;
+}
+
+// Put the YouTube figures into "HUIDIGE".
 export function applyYouTube(cur: Stats, yt: YouTubeStats): Stats {
-  const v = String(yt.views);
-  return { ...cur, totalViews: v, saViewers: v, subscribers: String(yt.subscribers) };
+  const n = (x?: number) => (x === undefined ? undefined : String(x));
+  const next = { ...cur };
+  if (yt.views !== undefined) next.totalViews = n(yt.views)!;
+  if (yt.subscribers !== undefined) next.subscribers = n(yt.subscribers)!;
+  if (yt.linked) {
+    if (yt.shares !== undefined) next.shares = n(yt.shares)!;
+    if (yt.saViews !== undefined) next.saViewers = n(yt.saViews)!;
+    if (yt.saPct !== undefined) next.saPct = `${yt.saPct}%`;
+    if (yt.usaPct !== undefined) next.usaPct = `${yt.usaPct}%`;
+  } else if (yt.views !== undefined) next.saViewers = n(yt.views)!;
+  return next;
 }
 
 export async function createKerkblad(sunday: string): Promise<Kerkblad> {
@@ -96,7 +123,7 @@ export async function createKerkblad(sunday: string): Promise<Kerkblad> {
     updatedAt: Date.now(),
   };
 
-  const yt = await fetchYouTube(church.youtube);
+  const yt = await fetchYouTube(church.youtube, church.statsSince);
   if (!("error" in yt)) {
     k.statsCur = applyYouTube(k.statsCur, yt);
     await saveStatsHistory([...history.filter((h) => h.date !== sunday), { date: sunday, stats: k.statsCur }].slice(-60));

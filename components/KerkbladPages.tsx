@@ -111,10 +111,7 @@ export function InfoPage({ k, bg }: { k: Kerkblad; bg: string }) {
   const rows: [string, string, string, string?][] = [
     ["TOTALE KYKE", S.totalViews, C.totalViews, k.statsPeriod],
     ["SHARES", S.shares, C.shares],
-    ["KYKERS IN SUID-AFRIKA", S.saViewers, C.saViewers],
     ["TOTALE INTEKENAARS", S.subscribers, C.subscribers, "(wat gereeld/permanent kyk)"],
-    ["KYKE (SA)", S.saPct, C.saPct],
-    ["KYKE (USA)", S.usaPct, C.usaPct],
   ];
   const H = ({ t }: { t: string }) => <div className="kb-h" style={{ fontSize: fs(56) }}>{t}</div>;
   return (

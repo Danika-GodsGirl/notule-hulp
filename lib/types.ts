@@ -99,6 +99,7 @@ export type Church = {
   bankNote: string;
   youtube: string; // @handle
   statsPeriodStart: string; // e.g. "JUN 26"
+  statsSince: string; // yyyy-mm-dd – views and shares are counted from this date
 };
 
 // ---------- Kerkblad ----------

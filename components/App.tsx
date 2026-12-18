@@ -25,7 +25,7 @@ type Route =
   | { name: "help" };
 
 function parse(hash: string): Route {
-  const h = hash.replace(/^#\/?/, "");
+  const h = hash.replace(/^#\/?/, "").split("?")[0];
   if (h === "vergaderings") return { name: "meetings" };
   if (h === "nuut") return { name: "new" };
   if (h.startsWith("v/")) return { name: "meeting", id: h.slice(2) };

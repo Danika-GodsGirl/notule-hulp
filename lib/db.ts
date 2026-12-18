@@ -70,11 +70,16 @@ export const DEFAULT_CHURCH: Church = {
   bankNote: "Kaartmasjien is beskikbaar vir betalings",
   youtube: "@NHKEl-FloraMedia",
   statsPeriodStart: "JUN 26",
+  statsSince: "2026-06-01",
 };
 export async function getChurch(): Promise<Church> {
   return { ...DEFAULT_CHURCH, ...((await get<Church>("church", store)) || {}) };
 }
 export const saveChurch = (c: Church) => set("church", c, store);
+
+// ---------- YouTube link (refresh token from the channel owner's Google sign-in; stays on this computer) ----------
+export const getYouTubeToken = async () => (await get<string>("ytToken", store)) || "";
+export const saveYouTubeToken = (t: string) => (t ? set("ytToken", t, store) : del("ytToken", store));
 
 // ---------- Members ----------
 export const getMembers = async () => (await get<Member[]>("members", store)) || [];

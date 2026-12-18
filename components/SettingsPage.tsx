@@ -1,6 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_CHURCH, exportBackup, getChurch, getSettings, getTemplates, importBackup, newId, saveChurch, saveSettings, saveTemplates } from "@/lib/db";
+import {
+  DEFAULT_CHURCH,
+  exportBackup,
+  getChurch,
+  getSettings,
+  getTemplates,
+  getYouTubeToken,
+  importBackup,
+  newId,
+  saveChurch,
+  saveSettings,
+  saveTemplates,
+  saveYouTubeToken,
+} from "@/lib/db";
+import { fetchYouTube, youTubeError } from "@/lib/kerkblad";
 import { download } from "@/lib/export";
 import { DEFAULT_TEMPLATES } from "@/lib/templates";
 import type { Church, Settings, Template } from "@/lib/types";
@@ -11,8 +25,31 @@ export default function SettingsPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [yt, setYt] = useState<{ linked: boolean; msg: string }>({ linked: false, msg: "" });
+
+  const testYouTube = async (cc: Church) => {
+    setYt((x) => ({ ...x, msg: "Toets die koppeling…" }));
+    const r = await fetchYouTube(cc.youtube, cc.statsSince);
+    if ("error" in r) setYt({ linked: false, msg: youTubeError(r.error) });
+    else
+      setYt({
+        linked: r.linked,
+        msg: r.linked
+          ? `✓ Gekoppel aan “${r.title}”: ${r.views} kyke en ${r.shares} shares sedert ${cc.statsSince}, ${r.subscribers} intekenaars.`
+          : `Net basiese syfers (${r.views} kyke, ${r.subscribers} intekenaars). Koppel die kanaal vir die shares.`,
+      });
+  };
 
   useEffect(() => {
+    // Coming back from Google's sign-in page
+    const q = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    (async () => {
+      if (q.get("yt")) await saveYouTubeToken(q.get("yt")!);
+      if (q.get("yt") || q.get("ytfout")) history.replaceState(null, "", "#/instellings");
+      const cc = await getChurch();
+      if (q.get("ytfout")) setYt({ linked: false, msg: `Google het die koppeling nie toegelaat nie: ${q.get("ytfout")}` });
+      else if (await getYouTubeToken()) testYouTube(cc);
+    })();
     getSettings().then(setS);
     getChurch().then(setC);
     getTemplates().then(setTemplates);
@@ -80,16 +117,31 @@ export default function SettingsPage() {
         </div>
       </details>
 
-      <details className="sec">
-        <summary>📺 YouTube</summary>
+      <details className="sec" open={!!yt.msg}>
+        <summary>📺 YouTube {yt.linked ? "· ✓ gekoppel" : ""}</summary>
         <div className="stack">
+          <p className="muted small" style={{ margin: 0 }}>
+            As die kanaal gekoppel is, vul elke nuwe kerkblad die totale kyke, shares en intekenaars self in. Die eienaar van die kerk se YouTube-kanaal
+            moet dit <b>een keer</b> hier op hierdie rekenaar koppel.
+          </p>
+          <div className="row">
+            <a className="btn primary" href="/api/google/auth">{yt.linked ? "↻ Koppel weer" : "🔗 Koppel YouTube-kanaal"}</a>
+            <button className="btn" onClick={() => testYouTube(c)}>Toets</button>
+            {yt.linked && (
+              <button className="btn ghost danger" onClick={async () => { await saveYouTubeToken(""); setYt({ linked: false, msg: "Ontkoppel." }); }}>
+                Ontkoppel
+              </button>
+            )}
+          </div>
+          {yt.msg && <p className="notice small" style={{ margin: 0 }}>{yt.msg}</p>}
           <div className="grid2">
             {cf("youtube", "Kanaal (@naam)")}
-            {cf("statsPeriodStart", "Statistieke tel sedert (bv. JUN 26)")}
+            <label className="field">
+              <span>Tel kyke en shares sedert</span>
+              <input type="date" value={c.statsSince} onChange={(e) => updC({ statsSince: e.target.value })} />
+            </label>
           </div>
-          <p className="muted small">
-            Die kerkblad haal die totale kyke en intekenaars elke week self van hierdie kanaal af, sodra die YouTube-sleutel op Vercel ingestel is.
-          </p>
+          {cf("statsPeriodStart", "Begin van tydperk op die kerkblad (bv. JUN 26)")}
         </div>
       </details>
 
