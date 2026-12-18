@@ -35,7 +35,7 @@ export default function SettingsPage() {
       setYt({
         linked: r.linked,
         msg: r.linked
-          ? `✓ Gekoppel aan “${r.title}”: ${r.views} kyke en ${r.shares} shares sedert ${cc.statsSince}, ${r.subscribers} intekenaars.`
+          ? `✓ Gekoppel aan “${r.title}”: ${r.views} kyke en ${r.shares} shares sedert die eerste video, ${r.subscribers} intekenaars.`
           : `Net basiese syfers (${r.views} kyke, ${r.subscribers} intekenaars). Koppel die kanaal vir die shares.`,
       });
   };
@@ -121,7 +121,7 @@ export default function SettingsPage() {
         <summary>📺 YouTube {yt.linked ? "· ✓ gekoppel" : ""}</summary>
         <div className="stack">
           <p className="muted small" style={{ margin: 0 }}>
-            As die kanaal gekoppel is, vul elke nuwe kerkblad die totale kyke, shares en intekenaars self in. Die eienaar van die kerk se YouTube-kanaal
+            As die kanaal gekoppel is, vul elke nuwe kerkblad die totale kyke (van die eerste video tot nou), shares en intekenaars self in. Die eienaar van die kerk se YouTube-kanaal
             moet dit <b>een keer</b> hier op hierdie rekenaar koppel.
           </p>
           <div className="row">
@@ -136,12 +136,8 @@ export default function SettingsPage() {
           {yt.msg && <p className="notice small" style={{ margin: 0 }}>{yt.msg}</p>}
           <div className="grid2">
             {cf("youtube", "Kanaal (@naam)")}
-            <label className="field">
-              <span>Tel kyke en shares sedert</span>
-              <input type="date" value={c.statsSince} onChange={(e) => updC({ statsSince: e.target.value })} />
-            </label>
+            {cf("statsPeriodStart", "Begin van tydperk op die kerkblad (bv. JUN 26)")}
           </div>
-          {cf("statsPeriodStart", "Begin van tydperk op die kerkblad (bv. JUN 26)")}
         </div>
       </details>
 

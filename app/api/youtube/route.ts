@@ -33,7 +33,7 @@ async function accessToken(refresh: string) {
 // POST { refreshToken?, since?: yyyy-mm-dd, handle? }
 export async function POST(req: Request) {
   if (!isAuthed(req)) return unauthorized();
-  const { refreshToken, since, handle } = (await req.json().catch(() => ({}))) as { refreshToken?: string; since?: string; handle?: string };
+  const { refreshToken, handle } = (await req.json().catch(() => ({}))) as { refreshToken?: string; handle?: string };
   const today = new Date().toISOString().slice(0, 10);
 
   // Full figures: the channel owner has linked the channel (YouTube Analytics)
@@ -43,11 +43,13 @@ export async function POST(req: Request) {
       const H = { Authorization: `Bearer ${tok}` };
       const ch = await fetch("https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&mine=true", { headers: H }).then((r) => r.json());
       const c = ch.items?.[0];
-      const start = since && /^\d{4}-\d{2}-\d{2}$/.test(since) ? since : "2020-01-01";
+      // Count everything since the channel was created (first video until today)
+      const start = String(c?.snippet?.publishedAt || "2015-01-01").slice(0, 10);
       const base = `https://youtubeanalytics.googleapis.com/v2/reports?ids=channel%3D%3DMINE&startDate=${start}&endDate=${today}`;
-      const tot = await fetch(`${base}&metrics=views,shares`, { headers: H }).then((r) => r.json());
+      const tot = await fetch(`${base}&metrics=shares`, { headers: H }).then((r) => r.json());
       if (tot.error) throw new Error(tot.error.message || "YouTube Analytics het ’n fout gegee.");
-      const [views = 0, shares = 0] = (tot.rows?.[0] as number[]) || [];
+      const [shares = 0] = (tot.rows?.[0] as number[]) || [];
+      const views = Number(c?.statistics?.viewCount || 0); // lifetime views of all videos
       const out: Out = {
         linked: true,
         title: c?.snippet?.title,
