@@ -65,6 +65,7 @@ export type Member = {
   birthday: string; // yyyy-mm-dd (year may be 0000 if unknown)
   phone: string;
   active: boolean;
+  note?: string;
 };
 
 export type Couple = {

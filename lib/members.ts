@@ -55,11 +55,12 @@ export async function importExcel(files: File[]): Promise<ImportResult> {
         const phone = localPhone(r[iFoon]);
         if (isBirthday) {
           const p = date || alt;
-          if (!p) {
-            warnings.push(`${first} ${last}: geen geboortedatum nie`);
-            continue;
-          }
-          members.push({ id: newId(), firstName: first, lastName: last, birthday: isoOf(p), phone, active: true });
+          let note: string | undefined;
+          if (!p) note = "Die geboortedatum ontbreek in die lys.";
+          else if (date && alt && (date.m !== alt.m || date.d !== alt.d))
+            note = `Kontroleer die datum: die lys gee ${pad(date.d)}/${pad(date.m)}/${date.y} maar sorteer dit op ${pad(alt.d)}/${pad(alt.m)}.`;
+          if (note) warnings.push(`${first} ${last}: ${note}`);
+          members.push({ id: newId(), firstName: first, lastName: last, birthday: p ? isoOf(p) : "", phone, active: true, note });
         } else weddingRows.push({ last, first, phone, date, alt });
       }
     }
@@ -104,12 +105,14 @@ export async function importExcel(files: File[]): Promise<ImportResult> {
       warnings.push(`${sorted.map((p) => p.first).join(" en ")} ${lastName}: ${note}`);
     }
     const p = real || alt;
-    if (!p) return;
+    if (!p) note = "Die troudatum ontbreek in die lys.";
+    else if (!real) note = note || "Die troujaar ontbreek in die lys.";
+    if (!p || !real) warnings.push(`${sorted.map((x) => x.first).join(" en ")} ${lastName}: ${note}`);
     couples.push({
       id: newId(),
       names: sorted.map((x) => x.first).join(" en "),
       lastName,
-      weddingDate: isoOf(real ? real : { y: 0, m: p.m, d: p.d }),
+      weddingDate: p ? isoOf(real ? real : { y: 0, m: p.m, d: p.d }) : "",
       phone,
       active: true,
       note,
@@ -139,4 +142,24 @@ export function anniversariesForWeek(couples: Couple[], sunday: string): PersonL
       const y = c.weddingDate.slice(0, 4);
       return { id: newId(), name: `${c.names} ${c.lastName}`, date: `${dayMonth(c.weddingDate)}${y !== "0000" ? " " + y : ""}`, phone: c.phone };
     });
+}
+
+export type Issue = { id: string; kind: "member" | "couple"; name: string; text: string };
+
+// Everything in the member list that the church office should check.
+export function findIssues(members: Member[], couples: Couple[]): Issue[] {
+  const out: Issue[] = [];
+  for (const m of members) {
+    if (!m.active) continue;
+    const name = `${m.firstName} ${m.lastName}`.trim() || "(sonder naam)";
+    if (m.note) out.push({ id: m.id, kind: "member", name, text: m.note });
+    else if (!m.birthday) out.push({ id: m.id, kind: "member", name, text: "Die geboortedatum ontbreek." });
+  }
+  for (const c of couples) {
+    if (!c.active) continue;
+    const name = `${c.names} ${c.lastName}`.trim() || "(sonder naam)";
+    if (c.note) out.push({ id: c.id, kind: "couple", name, text: c.note });
+    else if (!c.weddingDate) out.push({ id: c.id, kind: "couple", name, text: "Die troudatum ontbreek." });
+  }
+  return out;
 }

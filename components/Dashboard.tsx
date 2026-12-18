@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { getCouples, getMembers, listKerkblaaie, listMeetings, saveMeeting } from "@/lib/db";
 import { DAYS, MONTHS, longDate, nextSunday, parseIso } from "@/lib/dates";
-import { anniversariesForWeek, birthdaysForWeek } from "@/lib/members";
+import { anniversariesForWeek, birthdaysForWeek, findIssues } from "@/lib/members";
 import type { ActionItem, Kerkblad, Meeting, PersonLine } from "@/lib/types";
 
 export default function Dashboard() {
@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [bdays, setBdays] = useState<PersonLine[]>([]);
   const [annis, setAnnis] = useState<PersonLine[]>([]);
   const [memberCount, setMemberCount] = useState(0);
+  const [issueCount, setIssueCount] = useState(0);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
 
   const load = async () => {
@@ -19,6 +20,7 @@ export default function Dashboard() {
     setBdays(birthdaysForWeek(members, sunday));
     setAnnis(anniversariesForWeek(couples, sunday));
     setMemberCount(members.length);
+    setIssueCount(findIssues(members, couples).length);
     setMeetings(ms);
   };
   useEffect(() => {
@@ -49,6 +51,16 @@ export default function Dashboard() {
           <a className="btn gold big" href="#/nuut">🎙️ Laai opname op</a>
         </div>
       </div>
+
+      {issueCount > 0 && (
+        <a href="#/lidmate" className="card row spread" style={{ textDecoration: "none", color: "inherit", borderColor: "#e3b5ac", background: "#fdf4f2" }}>
+          <span>
+            <b style={{ color: "var(--danger)" }}>⚠ Lidmaatlys:</b> {issueCount === 1 ? "1 datum moet" : `${issueCount} datums moet`} nagegaan word, anders kom dit
+            dalk verkeerd op die kerkblad.
+          </span>
+          <span className="btn small">Gaan na →</span>
+        </a>
+      )}
 
       <div className="grid3">
         <div className="card tile">

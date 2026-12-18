@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCouples, getMembers, newId, saveCouples, saveMembers } from "@/lib/db";
 import { MONTHS } from "@/lib/dates";
-import { importExcel } from "@/lib/members";
+import { findIssues, importExcel } from "@/lib/members";
 import { download } from "@/lib/export";
 import type { Couple, Member } from "@/lib/types";
 
@@ -18,6 +18,7 @@ export default function Members() {
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [onlyIssues, setOnlyIssues] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -91,19 +92,24 @@ export default function Members() {
     download(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Lidmate El-Flora.xlsx");
   };
 
+  const issues = useMemo(() => findIssues(members || [], couples), [members, couples]);
+  const issueIds = useMemo(() => new Set(issues.map((i) => i.id)), [issues]);
+
   const shownM = useMemo(
     () =>
       (members || [])
+        .filter((m) => !onlyIssues || issueIds.has(m.id))
         .filter((m) => !q || `${m.firstName} ${m.lastName}`.toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => monthOf(a.birthday) - monthOf(b.birthday) || dayOf(a.birthday) - dayOf(b.birthday)),
-    [members, q],
+    [members, q, onlyIssues, issueIds],
   );
   const shownC = useMemo(
     () =>
       couples
+        .filter((c) => !onlyIssues || issueIds.has(c.id))
         .filter((c) => !q || `${c.names} ${c.lastName}`.toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => monthOf(a.weddingDate) - monthOf(b.weddingDate) || dayOf(a.weddingDate) - dayOf(b.weddingDate)),
-    [couples, q],
+    [couples, q, onlyIssues, issueIds],
   );
 
   const updM = (id: string, p: Partial<Member>) => setM((members || []).map((m) => (m.id === id ? { ...m, ...p } : m)));
@@ -128,6 +134,39 @@ export default function Members() {
           <button className="btn" onClick={exportExcel} disabled={!members.length && !couples.length}>⬇ Stoor as Excel</button>
         </div>
       </div>
+
+      {issues.length > 0 && (
+        <div className="card stack" style={{ borderColor: "#e3b5ac", background: "#fdf4f2" }}>
+          <div className="row spread">
+            <h3 style={{ color: "var(--danger)" }}>⚠ {issues.length === 1 ? "1 inskrywing moet" : `${issues.length} inskrywings moet`} nagegaan word</h3>
+            <button className={`btn small ${onlyIssues ? "primary" : ""}`} onClick={() => setOnlyIssues(!onlyIssues)}>
+              {onlyIssues ? "Wys almal" : "Wys net dié"}
+            </button>
+          </div>
+          <p className="sub" style={{ margin: 0 }}>
+            Hierdie datums is onduidelik of ontbreek in die Excel-lys. Tik die regte datum in – die waarskuwing verdwyn dan vanself. As die datum reeds reg is, druk “Reg so”.
+          </p>
+          <ul className="mini-list">
+            {issues.map((i) => (
+              <li key={i.id}>
+                <span>
+                  <b>{i.name}</b> – {i.text}
+                </span>
+                <button
+                  className="btn small ghost"
+                  onClick={() => {
+                    setTab(i.kind === "member" ? "verjaar" : "huwelik");
+                    setOnlyIssues(true);
+                    setQ("");
+                  }}
+                >
+                  Maak reg →
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {msg.length > 0 && (
         <div className="notice small">
@@ -192,9 +231,17 @@ export default function Members() {
                     </tr>
                   ),
                   <tr key={m.id} className={m.active ? "" : "off"}>
-                    <td><input type="text" value={m.firstName} onChange={(e) => updM(m.id, { firstName: e.target.value })} /></td>
+                    <td>
+                      <input type="text" value={m.firstName} onChange={(e) => updM(m.id, { firstName: e.target.value })} />
+                      {(m.note || (!m.birthday && m.active)) && (
+                        <div className="small error" style={{ marginTop: 4 }}>
+                          ⚠ {m.note || "Die geboortedatum ontbreek."}{" "}
+                          {m.note && <button className="btn small ghost" onClick={() => updM(m.id, { note: undefined })}>Reg so</button>}
+                        </div>
+                      )}
+                    </td>
                     <td><input type="text" value={m.lastName} onChange={(e) => updM(m.id, { lastName: e.target.value })} /></td>
-                    <td><input type="date" value={m.birthday.startsWith("0000") ? "" : m.birthday} onChange={(e) => updM(m.id, { birthday: e.target.value })} /></td>
+                    <td><input type="date" value={m.birthday.startsWith("0000") ? "" : m.birthday} onChange={(e) => updM(m.id, { birthday: e.target.value, note: undefined })} /></td>
                     <td><input type="tel" value={m.phone} onChange={(e) => updM(m.id, { phone: e.target.value })} /></td>
                     <td style={{ textAlign: "center" }}><input type="checkbox" checked={m.active} onChange={(e) => updM(m.id, { active: e.target.checked })} /></td>
                     <td><button className="btn small ghost danger" title="Verwyder" onClick={() => confirm(`Verwyder ${m.firstName} ${m.lastName}?`) && setM(members.filter((x) => x.id !== m.id))}>✕</button></td>
@@ -220,7 +267,12 @@ export default function Members() {
                 <tr key={c.id} className={c.active ? "" : "off"}>
                   <td>
                     <input type="text" value={c.names} onChange={(e) => updC(c.id, { names: e.target.value })} placeholder="bv. Danie en Ann" />
-                    {c.note && <div className="small error" style={{ marginTop: 4 }}>⚠ {c.note} <button className="btn small ghost" onClick={() => updC(c.id, { note: undefined })}>Reg so</button></div>}
+                    {(c.note || (!c.weddingDate && c.active)) && (
+                      <div className="small error" style={{ marginTop: 4 }}>
+                        ⚠ {c.note || "Die troudatum ontbreek."}{" "}
+                        {c.note && <button className="btn small ghost" onClick={() => updC(c.id, { note: undefined })}>Reg so</button>}
+                      </div>
+                    )}
                   </td>
                   <td><input type="text" value={c.lastName} onChange={(e) => updC(c.id, { lastName: e.target.value })} /></td>
                   <td><input type="date" value={c.weddingDate.startsWith("0000") ? "" : c.weddingDate} onChange={(e) => updC(c.id, { weddingDate: e.target.value, note: undefined })} /></td>
