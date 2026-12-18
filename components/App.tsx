@@ -1,26 +1,53 @@
 "use client";
 import { useEffect, useState } from "react";
 import { askPersistentStorage } from "@/lib/db";
+import Dashboard from "./Dashboard";
 import Home from "./Home";
 import NewMeeting from "./NewMeeting";
 import MeetingView from "./MeetingView";
 import SettingsPage from "./SettingsPage";
 import Help from "./Help";
+import Members from "./Members";
+import KerkbladList from "./KerkbladList";
+import KerkbladEditor from "./KerkbladEditor";
+import Studio from "./Studio";
 
-type Route = { name: "home" } | { name: "new" } | { name: "meeting"; id: string } | { name: "settings" } | { name: "help" };
+type Route =
+  | { name: "home" }
+  | { name: "meetings" }
+  | { name: "new" }
+  | { name: "meeting"; id: string }
+  | { name: "kerkblaaie" }
+  | { name: "kerkblad"; id: string }
+  | { name: "studio"; id?: string }
+  | { name: "members" }
+  | { name: "settings" }
+  | { name: "help" };
 
 function parse(hash: string): Route {
   const h = hash.replace(/^#\/?/, "");
+  if (h === "vergaderings") return { name: "meetings" };
   if (h === "nuut") return { name: "new" };
+  if (h.startsWith("v/")) return { name: "meeting", id: h.slice(2) };
+  if (h === "kerkblad") return { name: "kerkblaaie" };
+  if (h.startsWith("kerkblad/")) return { name: "kerkblad", id: h.slice(9) };
+  if (h === "whatsapp") return { name: "studio" };
+  if (h.startsWith("whatsapp/")) return { name: "studio", id: h.slice(9) };
+  if (h === "lidmate") return { name: "members" };
   if (h === "instellings") return { name: "settings" };
   if (h === "hulp") return { name: "help" };
-  if (h.startsWith("v/")) return { name: "meeting", id: h.slice(2) };
   return { name: "home" };
 }
 
-export const go = (path: string) => {
-  window.location.hash = path;
-};
+const NAV: { href: string; label: string; ic: string; match: Route["name"][]; mobileHide?: boolean }[] = [
+  { href: "#/", label: "Tuis", ic: "🏠", match: ["home"] },
+  { href: "#/vergaderings", label: "Notules", ic: "📝", match: ["meetings", "new", "meeting"] },
+  { href: "#/kerkblad", label: "Kerkblad", ic: "📰", match: ["kerkblaaie", "kerkblad"] },
+  { href: "#/whatsapp", label: "WhatsApp", ic: "💬", match: ["studio"] },
+  { href: "#/lidmate", label: "Lidmate", ic: "🎂", match: ["members"] },
+  { href: "#/instellings", label: "Instellings", ic: "⚙️", match: ["settings"], mobileHide: true },
+  { href: "#/hulp", label: "Hulp", ic: "❔", match: ["help"], mobileHide: true },
+];
 
 export default function App() {
   const [session, setSession] = useState<{ authed: boolean; configured: boolean } | null>(null);
@@ -30,7 +57,7 @@ export default function App() {
     fetch("/api/session")
       .then((r) => r.json())
       .then(setSession)
-      .catch(() => setSession({ authed: false, configured: true }));
+      .catch(() => setSession({ authed: true, configured: true }));
     const onHash = () => {
       setRoute(parse(window.location.hash));
       window.scrollTo(0, 0);
@@ -42,32 +69,55 @@ export default function App() {
   }, []);
 
   if (!session) return <div className="shell muted">Laai…</div>;
-  if (!session.authed) return <Login configured={session.configured} onDone={() => setSession({ ...session, authed: true })} />;
+  if (!session.authed) return <Login onDone={() => setSession({ ...session, authed: true })} />;
 
   return (
-    <>
-      <header className="topbar">
+    <div className="app">
+      <aside className="side no-print">
         <a className="brand" href="#/">
-          <span className="brand-mark">N</span> Notule-Hulp
+          <span className="brand-mark">E</span>
+          <span className="brand-text">
+            <b>Notule-Hulp</b>
+            <span>El-Flora kerkkantoor</span>
+          </span>
         </a>
-        <nav>
-          <a className={`btn ghost ${route.name === "home" ? "active" : ""}`} href="#/">Vergaderings</a>
-          <a className={`btn ghost ${route.name === "settings" ? "active" : ""}`} href="#/instellings">Instellings</a>
-          <a className={`btn ghost ${route.name === "help" ? "active" : ""}`} href="#/hulp">Hulp</a>
+        <nav className="nav">
+          {NAV.map((n) => (
+            <a key={n.href} href={n.href} className={`${n.match.includes(route.name) ? "on" : ""} ${n.mobileHide ? "hide-m" : ""}`}>
+              <span className="ic">{n.ic}</span>
+              {n.label}
+            </a>
+          ))}
         </nav>
-      </header>
-      <main className="shell">
-        {route.name === "home" && <Home />}
-        {route.name === "new" && <NewMeeting />}
-        {route.name === "meeting" && <MeetingView key={route.id} id={route.id} />}
-        {route.name === "settings" && <SettingsPage />}
-        {route.name === "help" && <Help />}
-      </main>
-    </>
+        <div className="foot">Alles bly veilig op hierdie rekenaar.</div>
+      </aside>
+      <div className="main">
+        <div className="mobile-top no-print">
+          <span className="brand-mark" style={{ width: 32, height: 32, fontSize: 18 }}>E</span>
+          <b style={{ flex: 1 }}>Notule-Hulp</b>
+          <a href="#/instellings" style={{ color: "#fff", textDecoration: "none" }}>⚙️</a>
+        </div>
+        <main className="shell">
+          {!session.configured && (
+            <p className="notice small no-print">Die Groq-sleutel ontbreek nog op Vercel, so transkripsie en AI-teks werk nog nie.</p>
+          )}
+          {route.name === "home" && <Dashboard />}
+          {route.name === "meetings" && <Home />}
+          {route.name === "new" && <NewMeeting />}
+          {route.name === "meeting" && <MeetingView key={route.id} id={route.id} />}
+          {route.name === "kerkblaaie" && <KerkbladList />}
+          {route.name === "kerkblad" && <KerkbladEditor key={route.id} id={route.id} />}
+          {route.name === "studio" && <Studio key={route.id || "nuut"} id={route.id} />}
+          {route.name === "members" && <Members />}
+          {route.name === "settings" && <SettingsPage />}
+          {route.name === "help" && <Help />}
+        </main>
+      </div>
+    </div>
   );
 }
 
-function Login({ configured, onDone }: { configured: boolean; onDone: () => void }) {
+function Login({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -84,15 +134,14 @@ function Login({ configured, onDone }: { configured: boolean; onDone: () => void
   return (
     <div className="login">
       <div className="card stack">
-        <div className="brand">
-          <span className="brand-mark">N</span> Notule-Hulp
+        <div className="row">
+          <span className="brand-mark">E</span>
+          <b className="serif" style={{ fontSize: 22 }}>Notule-Hulp</b>
         </div>
-        <p className="muted">Van vergadering-opname na notule – in Afrikaans.</p>
-        {!configured && <p className="notice small">Die app is nog nie heeltemal opgestel nie: die Groq-sleutel of wagwoord ontbreek op Vercel.</p>}
         <form onSubmit={submit} className="stack">
           <label className="field">
             <span>Wagwoord</span>
-            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" />
+            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
           </label>
           {err && <p className="error small">{err}</p>}
           <button className="btn primary big" disabled={busy || !pw}>{busy ? "Meld aan…" : "Meld aan"}</button>

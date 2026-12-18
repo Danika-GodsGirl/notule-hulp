@@ -1,39 +1,55 @@
 export default function Help() {
+  const Box = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="card stack">
+      <h3>{title}</h3>
+      {children}
+    </div>
+  );
   return (
     <div className="stack">
-      <h1 className="serif" style={{ margin: 0 }}>Hoe werk dit?</h1>
-      <div className="card stack">
-        <ol style={{ margin: 0, paddingLeft: 22 }} className="stack">
-          <li>
-            <strong>Neem die vergadering op</strong> met die foon. Sit die foon naby die middel van die tafel. Hoe duideliker die klank, hoe beter die
-            transkripsie.
-          </li>
-          <li>
-            <strong>Kry die opname op die rekenaar</strong> (WhatsApp-web, e-pos, Google Drive of 'n kabel) en klik <em>+ Nuwe vergadering</em>.
-          </li>
-          <li>
-            <strong>Vul die besonderhede in</strong> – datum, plek, wie teenwoordig was – en druk <em>Begin</em>. Die rekenaar maak die opname eers
-            kleiner, dan word dit stukkie vir stukkie getranskribeer, en dan word die notule geskryf. Hou die bladsy oop.
-          </li>
-          <li>
-            <strong>Lees die notule deur</strong> en maak reg waar nodig. Op die <em>Transkripsie</em>-blad kan jy op 'n tyd klik om daardie stukkie
-            van die opname te hoor.
-          </li>
-          <li>
-            <strong>Laai af</strong> as Word, of druk / stoor as PDF.
-          </li>
-        </ol>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Hulp</div>
+          <h1>Hoe werk dit?</h1>
+        </div>
       </div>
-      <div className="card stack">
-        <h3 style={{ margin: 0 }}>Goed om te weet</h3>
-        <ul style={{ margin: 0, paddingLeft: 22 }} className="stack">
-          <li>Die app is gratis. Soms moet dit 'n minuut wag vir die gratis limiet – dit wag self en gaan dan voort.</li>
-          <li>As die rekenaar afgaan of die internet wegval, maak die vergadering weer oop en druk <em>Gaan voort</em>. Klaar dele gaan nie verlore nie.</li>
-          <li>Die transkripsie weet nie wie praat nie. Kyk veral na wie voorgestel en gesekondeer het.</li>
-          <li>Woorde of name wat gereeld verkeerd uitkom, kan jy by <em>Instellings → Woordelys</em> byvoeg.</li>
-          <li>Alles bly op hierdie rekenaar. Maak gereeld 'n rugsteun onder <em>Instellings</em>.</li>
+      <div className="grid2">
+        <Box title="📝 Notules">
+          <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">
+            <li>Neem die vergadering met die foon op. Sit die foon in die middel van die tafel.</li>
+            <li>Kry die opname op die rekenaar en klik <b>Notules → + Nuwe vergadering</b>.</li>
+            <li>Kies die soort vergadering (bv. Finkom) – die tyd, plek en wie gewoonlik daar is, word ingevul. Druk <b>Begin</b> en hou die bladsy oop.</li>
+            <li>Lees die notule deur, maak reg waar nodig en druk <b>Laai af as Word</b>. Die Word-lêer het presies die El-Flora uitleg.</li>
+          </ol>
+        </Box>
+        <Box title="📰 Kerkblad">
+          <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">
+            <li>Klik <b>Kerkblad → + Maak kerkblad</b>. Verlede week se liturgie, gebedsversoeke en datums word oorgedra.</li>
+            <li>Verjaarsdae en huweliksherdenkings van die week word uit die lidmaatlys ingevul, en die YouTube-syfers word gehaal.</li>
+            <li>Verander die liturgie en wat verder nodig is – jy sien dit dadelik regs.</li>
+            <li><b>Druk / stoor as PDF</b> vir die kerk, of <b>Deel op WhatsApp</b> vir die lidmate.</li>
+          </ol>
+        </Box>
+        <Box title="💬 WhatsApp-plakkate">
+          <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">
+            <li>Kies die soort plakkaat en tik die leraar se tema of notas in.</li>
+            <li>Druk <b>Skryf die teks vir my</b> – dit skryf in Afrikaans in dieselfde styl as altyd.</li>
+            <li>Kies ’n agtergrond of druk <b>Maak AI-prent</b>.</li>
+            <li>Druk <b>Deel op WhatsApp</b> en kies die gemeentegroep.</li>
+          </ol>
+        </Box>
+        <Box title="🎂 Lidmate">
+          <p style={{ margin: 0 }}>Laai die Excel-lyste een keer op. Voeg daarna nuwe lidmate by of verander besonderhede direk in die lys – die kerkblad gebruik altyd die nuutste lys.</p>
+        </Box>
+      </div>
+      <Box title="Goed om te weet">
+        <ul style={{ margin: 0, paddingLeft: 20 }} className="stack">
+          <li>Die app is gratis. Soms wag dit ’n minuut vir die gratis limiet en gaan dan self voort.</li>
+          <li>As die rekenaar afgaan, maak die vergadering weer oop en druk <b>Gaan voort</b>.</li>
+          <li>Die transkripsie weet nie wie praat nie – kyk veral na name by voorstelle.</li>
+          <li>Alles bly op hierdie rekenaar. Maak gereeld ’n rugsteun onder <b>Instellings</b>.</li>
         </ul>
-      </div>
+      </Box>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 # Notule-Hulp
 
+Kerkkantoor-hulp vir die NHKA-gemeente El-Flora: notules uit opnames (in die El-Flora uitleg), die weeklikse kerkblad, WhatsApp-plakkate en die lidmaatregister.
+
 Turns an Afrikaans meeting recording (any size, including phone recordings over 1 GB) into an editable transcript and draft **notule** based on editable NHKA-style templates. Exports to Word, PDF and TXT. Runs on free services only.
 
 ## How it works
@@ -39,3 +41,12 @@ npm install
 cp .env.example .env.local   # fill in the values
 npm run dev
 ```
+
+## Optional extras (all free)
+
+- `YOUTUBE_API_KEY` – a Google Cloud API key with "YouTube Data API v3" enabled. The kerkblad then fetches the total views and subscribers of @NHKEl-FloraMedia automatically.
+- `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers AI) – better AI backgrounds for WhatsApp posts. Without them the app uses Pollinations (free, no account), and it always has 8 built-in backgrounds.
+
+## Member data
+
+Birthdays and anniversaries are imported in the app from the church's Excel lists and stored only in that browser (IndexedDB). They are never part of the code or the deployment.

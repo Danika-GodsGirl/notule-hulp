@@ -64,11 +64,11 @@ export async function callApi<T>(
 export async function chat(
   messages: { role: "system" | "user"; content: string }[],
   maxTokens: number,
-  opts: { onWait?: (w: WaitInfo) => void; signal?: AbortSignal } = {},
+  opts: { onWait?: (w: WaitInfo) => void; signal?: AbortSignal; json?: boolean } = {},
 ) {
   const r = await callApi<{ content: string }>(
     "/api/chat",
-    () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, maxTokens }) }),
+    () => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, maxTokens, json: opts.json }) }),
     opts,
   );
   return r.content.trim();

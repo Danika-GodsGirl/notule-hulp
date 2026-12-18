@@ -38,7 +38,7 @@ export function FilePicker({ file, onFile }: { file: File | null; onFile: (f: Fi
       {file ? (
         <>
           <strong>🎙️ {file.name}</strong>
-          <div className="muted">{sizeText(file.size)} · klik om 'n ander lêer te kies</div>
+          <div className="muted">{sizeText(file.size)} · klik om ’n ander lêer te kies</div>
         </>
       ) : (
         <>
@@ -56,9 +56,9 @@ export default function NewMeeting() {
   const [busy, setBusy] = useState(false);
   const today = new Date();
   const [f, setF] = useState({
-    title: "Kerkraadsvergadering",
+    title: "",
     date: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`,
-    time: "19:00",
+    time: "",
     place: "",
     templateId: "",
     chair: "",
@@ -69,7 +69,8 @@ export default function NewMeeting() {
   useEffect(() => {
     getTemplates().then((t) => {
       setTemplates(t);
-      setF((x) => ({ ...x, templateId: x.templateId || t[0]?.id || "" }));
+      const first = t[0];
+      if (first) setF((x) => ({ ...x, templateId: first.id, title: first.name, time: first.defaultTime, place: first.defaultPlace, present: first.defaultPresent }));
     });
   }, []);
 
@@ -97,13 +98,18 @@ export default function NewMeeting() {
 
   return (
     <div className="stack">
-      <h1 className="serif" style={{ margin: 0 }}>Nuwe vergadering</h1>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Notules</div>
+          <h1>Nuwe vergadering</h1>
+        </div>
+      </div>
 
       <div className="card stack">
         <h3 style={{ margin: 0 }}>1. Die opname</h3>
         <FilePicker file={file} onFile={setFile} />
         <p className="muted small" style={{ margin: 0 }}>
-          Tip: stuur die opname van die foon na die rekenaar (bv. via WhatsApp-web, e-pos of 'n kabel) en laai dit hier op. Die rekenaar maak die
+          Tip: stuur die opname van die foon na die rekenaar (bv. via WhatsApp-web, e-pos of ’n kabel) en laai dit hier op. Die rekenaar maak die
           lêer self kleiner; die oorspronklike word nie opgelaai nie.
         </p>
       </div>
@@ -117,7 +123,13 @@ export default function NewMeeting() {
           </label>
           <label className="field">
             <span>Sjabloon</span>
-            <select value={f.templateId} onChange={set("templateId")}>
+            <select
+              value={f.templateId}
+              onChange={(e) => {
+                const t = templates.find((x) => x.id === e.target.value);
+                if (t) setF({ ...f, templateId: t.id, title: t.name, time: t.defaultTime, place: t.defaultPlace, present: t.defaultPresent });
+              }}
+            >
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
@@ -129,7 +141,7 @@ export default function NewMeeting() {
           </label>
           <label className="field">
             <span>Tyd</span>
-            <input type="time" value={f.time} onChange={set("time")} />
+            <input type="text" value={f.time} onChange={set("time")} placeholder="bv. 12h30" />
           </label>
           <label className="field">
             <span>Plek</span>
@@ -141,7 +153,7 @@ export default function NewMeeting() {
           </label>
           <label className="field">
             <span>Teenwoordig</span>
-            <textarea value={f.present} onChange={set("present")} placeholder="Name, geskei met kommas (opsioneel)" />
+            <textarea rows={5} value={f.present} onChange={set("present")} placeholder="Een naam per reël" />
           </label>
           <label className="field">
             <span>Verskonings</span>
@@ -159,7 +171,7 @@ export default function NewMeeting() {
         <button className="btn primary big" disabled={!file || busy} onClick={start}>
           {busy ? "Begin…" : "Begin – maak transkripsie en notule"}
         </button>
-        <a className="btn ghost" href="#/">Kanselleer</a>
+        <a className="btn ghost" href="#/vergaderings">Kanselleer</a>
       </div>
     </div>
   );

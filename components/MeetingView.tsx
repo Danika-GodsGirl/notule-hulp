@@ -3,7 +3,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmt } from "@/lib/audio";
 import { deleteMeeting, getMeeting, getTemplates, saveMeeting } from "@/lib/db";
-import { notuleDocx, printHtml, transcriptDocx, transcriptTxt } from "@/lib/export";
+import { download, printHtml, safeName, transcriptDocx, transcriptTxt } from "@/lib/export";
+import { notuleWordBlob } from "@/lib/notuleDocx";
 import { clearJob, runNotule, runTranscription, stopJob, useJob } from "@/lib/jobs";
 import type { Meeting, Segment, Template } from "@/lib/types";
 import { niceDate, StatusPill } from "./Home";
@@ -79,7 +80,7 @@ export default function MeetingView({ id }: { id: string }) {
     return (
       <div className="card empty">
         <p>Hierdie vergadering bestaan nie (meer) op hierdie rekenaar nie.</p>
-        <a className="btn" href="#/">Terug</a>
+        <a className="btn" href="#/vergaderings">Terug</a>
       </div>
     );
 
@@ -91,7 +92,7 @@ export default function MeetingView({ id }: { id: string }) {
     <div className="stack">
       <div className="row spread">
         <div>
-          <a href="#/" className="small">← Vergaderings</a>
+          <a href="#/vergaderings" className="small">← Vergaderings</a>
           <h1 className="serif" style={{ margin: "4px 0 0" }}>{m.title || "Vergadering"}</h1>
           <div className="muted small">
             {[niceDate(m.date), m.time, m.place, duration ? `opname ${fmt(duration)}` : ""].filter(Boolean).join(" · ")}
@@ -119,7 +120,15 @@ export default function MeetingView({ id }: { id: string }) {
           {m.notuleHtml ? (
             <>
               <div className="row">
-                <button className="btn primary" onClick={() => notuleDocx(m)}>⬇ Laai af as Word</button>
+                <button
+                  className="btn primary"
+                  onClick={async () => {
+                    const t = templates.find((x) => x.id === m.templateId) || templates[0];
+                    download(await notuleWordBlob(m, t), `Notule - ${safeName(m.title)} ${m.date}.docx`);
+                  }}
+                >
+                  ⬇ Laai af as Word
+                </button>
                 <button className="btn" onClick={() => printHtml(`Notule - ${m.title}`, m.notuleHtml)}>🖨 Druk / stoor as PDF</button>
                 <button
                   className="btn"
@@ -132,7 +141,7 @@ export default function MeetingView({ id }: { id: string }) {
                         "text/plain": new Blob([tmp.innerText], { type: "text/plain" }),
                       }),
                     ]).catch(() => navigator.clipboard.writeText(tmp.innerText));
-                    alert("Gekopieer. Plak dit in Word of 'n e-pos.");
+                    alert("Gekopieer. Plak dit in Word of ’n e-pos.");
                   }}
                 >
                   📋 Kopieer
@@ -141,16 +150,36 @@ export default function MeetingView({ id }: { id: string }) {
                 <button
                   className="btn ghost"
                   disabled={running || !m.segments.length}
-                  onClick={() => confirm("Maak 'n nuwe notule uit die transkripsie? Jou veranderinge aan die huidige notule sal vervang word.") && runNotule(m.id)}
+                  onClick={() => confirm("Maak ’n nuwe notule uit die transkripsie? Jou veranderinge aan die huidige notule sal vervang word.") && runNotule(m.id)}
                 >
                   ↻ Maak notule oor
                 </button>
               </div>
               <p className="muted small" style={{ margin: 0 }}>
-                Dit is 'n konsep. Lees dit deur en maak reg waar nodig – veral name, syfers en alles met [?] of [onduidelik]. Veranderinge word
+                Dit is ’n konsep. Lees dit deur en maak reg waar nodig – veral name, syfers en alles met [?] of [onduidelik]. Veranderinge word
                 outomaties gestoor.
               </p>
               {making ? <p className="notice">Die notule word tans geskryf…</p> : <NotuleEditor html={m.notuleHtml} onChange={onNotule} />}
+              {!!m.actions?.length && (
+                <div className="card">
+                  <h3>✅ Take uit hierdie vergadering</h3>
+                  <p className="sub">Dit verskyn ook op die tuisblad totdat dit afgemerk is.</p>
+                  {m.actions.map((a) => (
+                    <label key={a.id} className={`check ${a.done ? "done" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={a.done}
+                        onChange={() => edit({ actions: m.actions!.map((x) => (x.id === a.id ? { ...x, done: !x.done } : x)) })}
+                      />
+                      <span>
+                        {a.action}
+                        <br />
+                        <small className="muted">{a.who} · {a.when}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <div className="card empty stack">
@@ -201,7 +230,7 @@ function WorkPanel({ m }: { m: Meeting }) {
           {job.waiting ? ` (${job.waiting}s)` : ""}
         </div>
         <div className="muted small">
-          Hou hierdie bladsy oop en die rekenaar aan. Jy kan intussen ander dele van die app gebruik. 'n Uur se opname neem gewoonlik 10–25 minute.
+          Hou hierdie bladsy oop en die rekenaar aan. Jy kan intussen ander dele van die app gebruik. ’n Uur se opname neem gewoonlik 10–25 minute.
         </div>
       </div>
     );
@@ -296,7 +325,7 @@ function Details({ m, templates, edit, running }: { m: Meeting; templates: Templ
           onClick={async () => {
             if (!confirm("Skrap hierdie vergadering, die transkripsie, notule en klank van hierdie rekenaar? Dit kan nie ontdoen word nie.")) return;
             await deleteMeeting(m.id);
-            window.location.hash = "/";
+            window.location.hash = "/vergaderings";
           }}
         >
           Skrap vergadering

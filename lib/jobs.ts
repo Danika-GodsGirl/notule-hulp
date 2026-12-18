@@ -128,7 +128,7 @@ export async function runNotule(id: string) {
     const settings = await getSettings();
     m.status = "generating";
     await saveMeeting(m);
-    const html = await generateNotule(
+    const { html, actions } = await generateNotule(
       m,
       t,
       settings,
@@ -137,6 +137,7 @@ export async function runNotule(id: string) {
     );
     const fresh = (await getMeeting(id))!;
     fresh.notuleHtml = html;
+    fresh.actions = actions;
     fresh.notuleGeneratedAt = Date.now();
     fresh.status = "ready";
     fresh.statusMessage = undefined;

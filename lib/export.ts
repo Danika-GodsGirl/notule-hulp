@@ -26,7 +26,7 @@ export function download(blob: Blob, name: string) {
 }
 
 export function safeName(s: string) {
-  return (s || "Notule").replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Notule";
+  return (s || "Notule").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 _.-]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Notule";
 }
 
 function runs(node: Node, style: Partial<IRunOptions> = {}): TextRun[] {
@@ -151,14 +151,15 @@ export function printHtml(title: string, html: string) {
 <style>
   @page { size: A4; margin: 2cm; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.45; color: #000; }
-  h1 { font-size: 12pt; text-align: center; margin: 0 0 3pt; } h1 + h2, h1 + p { margin-top: 18pt; }
-  h2 { font-size: 11pt; margin: 14pt 0 4pt; }
-  h3 { font-size: 11pt; margin: 10pt 0 3pt; }
+  .kop { border: 1px solid #000; text-align: center; font-weight: bold; padding: 4pt; margin-bottom: 16pt; font-size: 10pt; }
+  h1 { font-family: "Times New Roman", serif; font-size: 20pt; margin: 0 0 12pt; }
+  h2 { font-size: 12pt; margin: 14pt 0 2pt; padding-top: 8pt; border-top: 1px solid #aaa; }
+  h3 { font-size: 11pt; margin: 10pt 0 4pt; }
   p { margin: 0 0 6pt; }
-  .kop p { text-align: center; margin: 0; }
-</style></head><body>${html}<script>
-  (function(){ var b=document.body; var h=b.querySelector('h1'); if(h){ var d=document.createElement('div'); d.className='kop';
-    while(b.firstChild && b.firstChild!==h){ d.appendChild(b.firstChild);} b.insertBefore(d,h);} setTimeout(function(){window.print();},300); })();
-</script></body></html>`);
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; }
+  th, td { border: 1px solid #000; padding: 3pt 5pt; vertical-align: top; font-size: 10pt; text-align: left; }
+  th { background: #1f4e79; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  th p, td p { margin: 0; }
+</style></head><body><div class="kop">NEDERDUITSCH HERVORMDE KERK VAN AFRIKA<br>GEMEENTE EL-FLORA</div>${html}<script>setTimeout(function(){window.print();},300);</script></body></html>`);
   w.document.close();
 }

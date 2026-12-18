@@ -39,10 +39,11 @@ export default function Home() {
 
   return (
     <div className="stack">
-      <div className="row spread">
+      <div className="page-head">
         <div>
-          <h1 className="serif" style={{ margin: 0 }}>Vergaderings</h1>
-          <p className="muted" style={{ margin: "4px 0 0" }}>Laai 'n opname op en kry 'n transkripsie en konsepnotule.</p>
+          <div className="eyebrow">Notules</div>
+          <h1>Vergaderings</h1>
+          <p>Laai ’n opname op en kry ’n transkripsie en notule in die El-Flora uitleg.</p>
         </div>
         <a className="btn primary big" href="#/nuut">+ Nuwe vergadering</a>
       </div>
@@ -53,7 +54,7 @@ export default function Home() {
         ) : items.length === 0 ? (
           <div className="empty stack">
             <p style={{ fontSize: 20 }} className="serif">Nog geen vergaderings nie.</p>
-            <p className="muted">Begin deur die opname van 'n vergadering op te laai.</p>
+            <p className="muted">Begin deur die opname van ’n vergadering op te laai.</p>
             <div>
               <a className="btn primary" href="#/nuut">Laai my eerste opname op</a>
             </div>
@@ -78,7 +79,7 @@ export default function Home() {
         )}
       </div>
       <p className="muted small">
-        Alles word net op hierdie rekenaar in die blaaier gestoor. Maak gereeld 'n rugsteun onder <a href="#/instellings">Instellings</a>.
+        Alles word net op hierdie rekenaar in die blaaier gestoor. Maak gereeld ’n rugsteun onder <a href="#/instellings">Instellings</a>.
       </p>
     </div>
   );
